@@ -1,0 +1,74 @@
+name: Java CI with Maven
+
+on:
+  push:
+    branches: [main, develop] #'feature/**'
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: devradar_ci
+          POSTGRES_USER: devradar
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U devradar -d devradar_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://localhost:5432/devradar_ci
+      DB_USERNAME: devradar
+      DB_PASSWORD: ci_password
+
+    steps:
+      - name: Checkout repository #Descargar el codigo fuente
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 #Lo ejecuta con JAVA 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven #Cache para reutilizar dependencias
+
+      - name: Build and test with maven #Construimos con Maven
+        run: bash ./mvnw --batch-mode --no-transfer-progress clean verify
+
+      - name: Upload test reports #Guarda el reporte para que se pueda dercargar
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            target/surefire-reports/
+            target/failsafe-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload WAR #Finalmente guardamos el WAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: devradar-war
+          path: target/*.war
+          if-no-files-found: error
+          retention-days: 7
