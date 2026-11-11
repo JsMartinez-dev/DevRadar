@@ -30,4 +30,9 @@ public class UsuarioController {
     public List<UsuarioResponse> listar() {
         return service.listar().stream().map(mapper::toResponse).toList();
     }
+
+    @GetMapping("/hola")
+    public String hola(){
+        return "hola";
+    }
 }
