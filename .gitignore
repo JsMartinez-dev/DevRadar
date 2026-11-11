@@ -30,4 +30,8 @@ build/
 !**/src/test/**/build/
 
 ### VS Code ###
-.vscode/
+.vs
+
+code/
+application-local.properties
+application-prod.properties
