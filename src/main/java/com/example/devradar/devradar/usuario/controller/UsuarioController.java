@@ -35,4 +35,8 @@ public class UsuarioController {
     public String hola(){
         return "hola";
     }
+    @GetMapping("/adios")
+    public String adios(){
+        return "adios";
+    }
 }
