@@ -72,3 +72,36 @@ jobs:
           path: target/*.war
           if-no-files-found: error
           retention-days: 7
+  deploy:
+    name: Deploy DevRadar to Render
+    needs: build
+    runs-on: ubuntu-latest
+
+    if: >-
+      ${{
+        github.event_name == 'push' &&
+        github.ref == 'refs/heads/main'
+      }}
+
+    steps:
+      - name: Trigger Render Deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          curl --fail --silent --show-error \
+            --get \
+            --data-urlencode "ref=$COMMIT_SHA" \
+            "$RENDER_DEPLOY_HOOK"
+
+
+
+
+
+
+
+
+
+
+
+
